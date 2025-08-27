@@ -1,0 +1,131 @@
+<?php render('includes/header', ['title' => $title]) ?>
+<link rel="stylesheet" type="text/css" href="<?= ROOT("assets/css/style.css") ?>">
+<nav class="navbar navbar-expand-lg navbar-light navbar-laravel">
+    <div class="container">
+        <a class="navbar-brand text-white" href="#">Verification Account</a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</nav>
+
+<main class="login-form">
+    <div class="cotainer">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">Verification Account</div>
+                    <div class="card-body">
+                        <form action="#" method="POST">
+                            <div class="form-group row">
+                                <label for="email_address" class="col-md-4 col-form-label text-md-right">OTP
+                                    Code</label>
+                                <div class="col-md-6">
+                                    <input type="text" id="otp" class="form-control" name="otp_code" required autofocus>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6 offset-md-4">
+                                <input type="submit" value="Verify" name="verify">
+                            </div>
+                    </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // AJAX login
+        const form = document.querySelector('form');
+        const ROOT = '<?= ROOT ?>';
+        if (!form) return;
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            // Clear previous errors
+            form.querySelectorAll('.text-danger').forEach(el => el.textContent = '');
+            let alertDiv = form.querySelector('.alert-danger');
+            if (alertDiv) alertDiv.remove();
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch(`${ROOT}/verification/verify`, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': '<?= $_SESSION['USER']['csrf_token'] ?? '' ?>'
+                    }
+                });
+
+                let data;
+                try {
+                    data = await response.json();
+                } catch (jsonError) {
+                    alert('Server returned an invalid response. Please try again.');
+                    return;
+                }
+
+                if (data.success && data.role) {
+                    // Set a toast message in localStorage to show after redirect
+                    localStorage.setItem('toast_message', 'verification successful! please login. ');
+                    showToast(data.message || 'Login successful,', 'success');
+                    window.location.href = `${ROOT}/mis`;
+                } else {
+                    // Show field errors
+                    if (data.errors) {
+                        for (const [field, message] of Object.entries(data.errors)) {
+                            const errorElem = form.querySelector(`[name="${field}"]`)?.closest('.mb-4')?.querySelector('.text-danger');
+                            if (errorElem) errorElem.textContent = message;
+                        }
+                    }
+                    // Show general error
+                    if (data.message) {
+                        alertDiv = document.createElement('div');
+                        alertDiv.className = 'alert alert-danger';
+                        alertDiv.textContent = data.message;
+                        form.prepend(alertDiv);
+                    }
+                }
+            } catch (e) {
+                alert('An error occurred. Please try again.');
+            }
+        });
+        function showToast(message, type = 'success') {
+            let toastContainer = document.getElementById('toast-container');
+            if (!toastContainer) {
+                toastContainer = document.createElement('div');
+                toastContainer.id = 'toast-container';
+                toastContainer.style.position = 'fixed';
+                toastContainer.style.top = '20px';
+                toastContainer.style.right = '20px';
+                toastContainer.style.zIndex = 1080;
+                document.body.appendChild(toastContainer);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `toast align-items-center text-bg-${type} border-0 show`;
+            toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        `;
+
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.addEventListener('transitionend', () => toast.remove());
+            }, 4000);
+        }
+    });
+
+</script>
+<?php render('includes/footer') ?>```

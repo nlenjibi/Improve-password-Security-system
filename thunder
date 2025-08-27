@@ -1,0 +1,63 @@
+<?php
+
+if (php_sapi_name() !== 'cli') {
+	die("This tool is only for use in the command line");
+}
+
+/**
+ * Define directory separator and paths.
+ */
+define('DS', DIRECTORY_SEPARATOR);
+define('CPATH', __DIR__ . DS);
+define('ROOTPATH', dirname(__DIR__) . DS);
+
+/**
+ * Change the working directory to the current directory.
+ */
+chdir(CPATH);
+
+/**
+ * Retrieve the action from the command line arguments.
+ * Default to 'help' if no action is provided.
+ */
+$action = $argv[1] ?? 'help';
+
+/**
+ * Require the initialization file.
+ */
+require 'app' . DS . 'thunder' . DS . 'init.php';
+
+/**
+ * Create an instance of the Thunder class.
+ */
+$thunder = new \Thunder\Thunder;
+
+/**
+ * Execute the appropriate method based on the action.
+ */
+try {
+	$parts = explode(":", $action);
+	$method = $parts[0];
+	$params = [$argv];
+
+	if (is_callable([$thunder, $method])) {
+		if ($method === 'list' && empty($params)) {
+			throw new Exception("The 'list' command requires an argument");
+		}
+		call_user_func_array([$thunder, $method], $params);
+		exit(0); // Exit after successful command execution
+	} else {
+		echo "\n\rCommand not recognized. Please see below for commands\n\r";
+		$thunder->help();
+		exit(1); // Exit with error code
+	}
+} catch (Exception $e) {
+	echo "\n\r" . $e->getMessage() . ". Please see below for commands\n\r";
+	$thunder->help();
+	exit(1); // Exit with error code
+}
+
+
+/**
+ * Function to start the development server.
+ */
